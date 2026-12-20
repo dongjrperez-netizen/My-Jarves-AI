@@ -228,7 +228,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="jarvis", description="Your personal AI assistant.")
     parser.add_argument("--text", action="store_true", help="type only: no microphone or voice")
     parser.add_argument("--no-wake", action="store_true", help="start without the wake word (press Enter to speak)")
+    parser.add_argument("--hud", action="store_true", help="open the desktop HUD instead of the terminal")
     args = parser.parse_args()
+
+    if args.hud:
+        from jarvis.hud import run_hud
+
+        run_hud()
+        return
 
     if sys.platform == "win32":
         # Show emoji and accents correctly in the Windows terminal.

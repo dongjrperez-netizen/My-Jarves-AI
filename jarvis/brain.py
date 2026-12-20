@@ -126,3 +126,18 @@ class Brain:
 
     def reset(self) -> None:
         self.history.clear()
+
+
+def friendly_error(err: Exception) -> str:
+    """A short explanation of an API error that the user can act on."""
+    if isinstance(err, anthropic.AuthenticationError):
+        return "I can't sign in to Claude. Run 'ant auth login' or put ANTHROPIC_API_KEY in the .env file."
+    if isinstance(err, anthropic.PermissionDeniedError):
+        return f"Claude refused access: {err.message}"
+    if isinstance(err, anthropic.RateLimitError):
+        return "Too many requests right now. Wait a moment and try again."
+    if isinstance(err, anthropic.APIStatusError):
+        return f"Claude API error {err.status_code}: {err.message}"
+    if isinstance(err, anthropic.APIConnectionError):
+        return "I can't reach Claude. Check your internet connection."
+    return f"Something went wrong: {err}"

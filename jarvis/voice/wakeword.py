@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Callable
+
 import numpy as np
 
 from jarvis import config
@@ -29,8 +31,9 @@ class WakeWord:
         prediction = self._model.predict(chunk)
         return float(max(prediction.values()))
 
-    def wait(self) -> float:
-        """Block until someone says "Hey Jarvis". Returns the confidence score."""
+    def wait(self, should_stop: Callable[[], bool] | None = None) -> float | None:
+        """Block until someone says "Hey Jarvis". Returns the confidence score, or None if
+        `should_stop` returned True first (checked every 80 ms)."""
         import sounddevice as sd
 
         self.load()
@@ -38,6 +41,8 @@ class WakeWord:
         threshold = config.WAKE_THRESHOLD
         with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16", blocksize=CHUNK) as stream:
             while True:
+                if should_stop is not None and should_stop():
+                    return None
                 chunk, _overflowed = stream.read(CHUNK)
                 score = self.score(chunk[:, 0])
                 if score >= threshold:

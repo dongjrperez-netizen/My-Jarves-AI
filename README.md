@@ -12,7 +12,9 @@ A personal "JARVIS" assistant for your Windows PC, powered by Claude.
 - write reports and save them as files in `reports/`
 - remember things about you between sessions (`data/memory.json`)
 
-Done so far: stage 1 (text chat and tools), stage 2 (voice) and stage 3 ("Hey Jarvis" wake word). Coming next: stage 4, a glowing desktop HUD.
+![The JARVIS HUD](docs/hud.png)
+
+All four stages are done: text chat and tools, voice, the "Hey Jarvis" wake word, and the glowing desktop HUD above.
 
 ## Setup on Windows
 
@@ -33,13 +35,26 @@ Done so far: stage 1 (text chat and tools), stage 2 (voice) and stage 3 ("Hey Ja
 
    Add a little credit in the Console ($5 is plenty to start). Never paste your key into a chat or commit `.env`.
 5. Open `.env` and set your name and home city.
-6. Double-click **`run.bat`** to start Jarvis. The first start downloads the speech recognition model (about 150 MB) and the wake word model (a few MB), so give it a minute.
+6. Double-click **`run.bat`** to open the Jarvis HUD. The first start downloads the speech recognition model (about 150 MB) and the wake word model (a few MB), so give it a minute.
+
+### The HUD
+
+`run.bat` opens the desktop HUD:
+
+- **Centre:** the arc reactor. It glows cyan when standing by, green when listening, amber while thinking or using a tool, and pulses blue while speaking. The line under it says what Jarvis is doing ("Scanning your PC", "Searching the web"…).
+- **Left:** live CPU, memory, disk and battery, plus uptime.
+- **Right:** the conversation.
+- **Bottom:** type and press Enter, or click **TALK** to speak without the wake word. 🔊 mutes the voice, and **STOP** (or the Esc key) cuts Jarvis off mid-sentence.
+
+Say "Hey Jarvis" at any time while the HUD is open. If something goes wrong with no window showing, check `data/jarvis.log`.
+
+Prefer the terminal? `run-terminal.bat` starts the text-and-voice terminal version, and `run-text.bat` the type-only version.
 
 ### Talking to Jarvis
 
 **Hands-free (default):** say **"Hey Jarvis"**. You hear a rising chime, then ask your question. Jarvis answers, then keeps listening for about 6 seconds so you can ask a follow-up without saying "Hey Jarvis" again. A falling chime means it went back to waiting. Say "thank you Jarvis" or "go to sleep" to end a conversation early.
 
-**Typing mode:** press **Ctrl+C** while Jarvis is waiting. Then press **Enter** and speak, or type a message. Type `/wake` to go back to hands-free.
+**Typing mode (terminal version):** press **Ctrl+C** while Jarvis is waiting. Then press **Enter** and speak, or type a message. Type `/wake` to go back to hands-free.
 
 - Jarvis stops listening when you pause for about a second.
 - Press **Ctrl+C** while Jarvis is talking to cut it off.
@@ -97,7 +112,9 @@ You type ───────────────────────�
 - `jarvis/voice/ears.py` — records from the mic until you stop talking, then turns it into text.
 - `jarvis/voice/wakeword.py` — listens for "Hey Jarvis" with openWakeWord and plays the chimes.
 - `jarvis/voice/mouth.py` — cleans the reply for speech and says it out loud.
-- `jarvis/main.py` — the terminal chat screen.
+- `jarvis/hud.py` — the desktop HUD window (customtkinter).
+- `jarvis/assistant.py` — the HUD's background worker: wake word, listening, thinking and speaking, off the window's thread.
+- `jarvis/main.py` — the terminal version, and the `--hud` switch.
 
 ## Cost
 
@@ -110,4 +127,4 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests use a fake Claude API and synthetic audio, and fake microphone input, so they need no key, credit or microphone.
+The tests use a fake Claude API and synthetic audio, fake microphone input and a fake worker for the HUD, so they need no key, credit or microphone.

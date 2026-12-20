@@ -14,3 +14,6 @@ pyttsx3>=2.98
 # Stage 3: wake word
 openwakeword>=0.6.0
 onnxruntime>=1.17
+
+# Stage 4: HUD
+customtkinter>=5.2
