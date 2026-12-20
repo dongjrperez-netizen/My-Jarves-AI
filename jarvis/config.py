@@ -26,6 +26,10 @@ VOICE = os.getenv("JARVIS_TTS_VOICE", "en-GB-RyanNeural")  # British male, the c
 VOICE_RATE = os.getenv("JARVIS_TTS_RATE", "+5%")
 WHISPER_MODEL = os.getenv("JARVIS_WHISPER_MODEL", "base")  # tiny, base, small, medium
 WHISPER_LANGUAGE = os.getenv("JARVIS_WHISPER_LANGUAGE", "").strip()  # e.g. "en"; empty = detect
+# Stage 3: wake word
+WAKE_WORD = os.getenv("JARVIS_WAKE_WORD", "on").lower() not in {"off", "false", "0", "no"}
+WAKE_THRESHOLD = float(os.getenv("JARVIS_WAKE_THRESHOLD", "0.5"))  # higher = fewer false wakes
+FOLLOW_UP_SECONDS = float(os.getenv("JARVIS_FOLLOW_UP_SECONDS", "6"))  # 0 = always need the wake word
 WEB_SEARCH = os.getenv("JARVIS_WEB_SEARCH", "on").lower() not in {"off", "false", "0", "no"}
 
 DATA_DIR.mkdir(exist_ok=True)

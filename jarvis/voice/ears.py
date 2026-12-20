@@ -65,8 +65,10 @@ class Ears:
 
             self._model = WhisperModel(config.WHISPER_MODEL, device="cpu", compute_type="int8")
 
-    def record(self) -> np.ndarray | None:
-        """Record until you stop talking. Returns 16 kHz mono float32 audio, or None if you said nothing."""
+    def record(self, no_speech_timeout: float | None = None) -> np.ndarray | None:
+        """Record until you stop talking. Returns 16 kHz mono float32 audio, or None if you said nothing.
+
+        `no_speech_timeout` overrides how long to wait for you to start talking."""
         import sounddevice as sd
 
         s = self.settings
@@ -79,7 +81,8 @@ class Ears:
         calib = int(s.calibrate_seconds / BLOCK_SECONDS)
         silence_blocks = int(s.silence_seconds / BLOCK_SECONDS)
         max_blocks = int(s.max_seconds / BLOCK_SECONDS)
-        timeout_blocks = int(s.no_speech_timeout / BLOCK_SECONDS)
+        wait = s.no_speech_timeout if no_speech_timeout is None else no_speech_timeout
+        timeout_blocks = int(wait / BLOCK_SECONDS)
         threshold = s.min_threshold
         started = False
         quiet = 0
