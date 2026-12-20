@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Personal data Jarvis creates on your PC
+data/
+reports/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
