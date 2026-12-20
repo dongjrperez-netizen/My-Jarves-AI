@@ -10,7 +10,7 @@ import threading
 from typing import Any
 
 from jarvis import config
-from jarvis.brain import Brain, friendly_error
+from jarvis.brain import Brain, friendly_error, make_brain
 
 LISTEN = "__listen__"  # put this in the inbox to start listening without the wake word
 
@@ -41,7 +41,7 @@ class Assistant(threading.Thread):
     def __init__(self, brain: Brain | None = None, ears=None, mouth=None, wake=None, chime=None,
                  load_voice: bool = True) -> None:
         super().__init__(daemon=True, name="jarvis-assistant")
-        self.brain = brain or Brain()
+        self.brain = brain or make_brain()
         self.ears, self.mouth, self.wake, self.chime = ears, mouth, wake, chime
         self.load_voice = load_voice
         self.inbox: queue.Queue[str] = queue.Queue()

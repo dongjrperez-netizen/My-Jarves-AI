@@ -1,6 +1,6 @@
 # My Jarves AI
 
-A personal "JARVIS" assistant for your Windows PC, powered by Claude.
+A personal "JARVIS" assistant for your Windows PC, powered by a free local AI (Ollama) or by Claude.
 
 **Say "Hey Jarvis" and talk.** Jarvis waits for its name, listens through your microphone, answers in a natural British voice, and can:
 
@@ -29,7 +29,15 @@ All four stages are done: text chat and tools, voice, the "Hey Jarvis" wake word
    ```
    (If the `Jarves Ai` folder already exists and is empty, delete it first, or run `git clone ... .` from inside it.)
 3. Double-click **`setup.bat`**. It creates a private Python environment, installs everything, and makes your `.env` settings file.
-4. Connect Jarvis to Claude, using one of these:
+4. Pick Jarvis's brain (set `JARVIS_BRAIN` in `.env`):
+
+   **Ollama (default, free):** everything runs on your PC, with no account or credit.
+   1. Install Ollama from [ollama.com/download](https://ollama.com/download) and open it once.
+   2. In a terminal run `ollama pull qwen2.5:7b` (about 4.7 GB; it needs about 8 GB of RAM). On a weaker PC use `ollama pull llama3.2:3b` and set `JARVIS_OLLAMA_MODEL=llama3.2:3b` in `.env`.
+
+   Ollama answers are simpler than Claude's, it can't search the web, and speed depends on your PC.
+
+   **Claude (smarter, paid):** set `JARVIS_BRAIN=claude`, then connect Jarvis to the Claude API using one of these. A claude.ai Pro or Max plan doesn't cover the API: it is billed separately in the Claude Console.
    - **Recommended:** run `ant auth login` and sign in to the Claude Console in your browser (this is a separate account from claude.ai, with its own billing).
    - **Or** create an API key in the Claude Console (console.anthropic.com, under API keys) and paste it after `ANTHROPIC_API_KEY=` in `.env`.
 
@@ -100,13 +108,14 @@ You › /exit
 You speak → faster-whisper (on your PC) → text
 You type ─────────────────────────────────┐
                                           ↓
-                                       Claude (brain, claude-opus-5-5) → answers, or calls a tool
+                         Ollama (on your PC) or Claude (brain, claude-opus-5-5) → answers, or calls a tool
                                    ↓
           tools run on your PC (jarvis/tools/) → results go back to Claude
                                    ↓
                          Claude writes the reply → printed, and spoken by edge-tts
 ```
 
+- `jarvis/brain_ollama.py` — the free Ollama brain, with the same tools except web search.
 - `jarvis/brain.py` — talks to Claude with the SDK's tool runner. Everyday chat uses low effort for speed; messages about reports, summaries or research use medium effort. The instructions are cached to cut cost. If Claude declines a request for safety reasons, the API retries it on a fallback model.
 - `jarvis/tools/` — the "hands": one file per skill. Add an app to `WINDOWS_APPS` in `apps.py` to teach Jarvis to open it.
 - `jarvis/voice/ears.py` — records from the mic until you stop talking, then turns it into text.
@@ -118,7 +127,7 @@ You type ───────────────────────�
 
 ## Cost
 
-Claude Opus 5.5 costs about $4 per million input tokens and $20 per million output tokens. A normal question costs well under one US cent; a long report with web searches costs a few cents. Web search adds a small fee per search; turn it off with `JARVIS_WEB_SEARCH=off` in `.env`.
+With Ollama, Jarvis is free. With Claude, Claude Opus 5.5 costs about $4 per million input tokens and $20 per million output tokens. A normal question costs well under one US cent; a long report with web searches costs a few cents. Web search adds a small fee per search; turn it off with `JARVIS_WEB_SEARCH=off` in `.env`.
 
 ## Developer notes
 

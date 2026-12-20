@@ -14,6 +14,11 @@ DATA_DIR = PROJECT_DIR / "data"
 REPORTS_DIR = PROJECT_DIR / "reports"
 MEMORY_FILE = DATA_DIR / "memory.json"
 
+# Which brain to use: "claude" (Claude API, needs credit) or "ollama" (free, runs on this PC).
+BRAIN = os.getenv("JARVIS_BRAIN", "ollama").strip().lower()
+OLLAMA_MODEL = os.getenv("JARVIS_OLLAMA_MODEL", "qwen2.5:7b")
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+
 MODEL = os.getenv("JARVIS_MODEL", "claude-opus-5-5")
 # "low" keeps everyday chat fast; reports use REPORT_EFFORT.
 CHAT_EFFORT = os.getenv("JARVIS_CHAT_EFFORT", "low")
