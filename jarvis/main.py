@@ -34,8 +34,8 @@ def banner() -> None:
     console.print(
         Panel.fit(
             "[bold cyan]J.A.R.V.I.S.[/]  [dim]v" + __version__ + "[/]\n"
-            "[dim]Press Enter and speak, or type a message.\n"
-            "Commands: /new (fresh chat), /mute, /unmute, /exit[/]",
+            "[dim]Say \"Hey Jarvis\", press Enter and speak, or type a message.\n"
+            "Commands: /wake (hands-free), /new (fresh chat), /mute, /unmute, /exit[/]",
             border_style="cyan",
         )
     )
@@ -97,73 +97,158 @@ def speak(mouth, text: str) -> None:
         console.print("[dim]Using the offline voice because the online voice could not be reached.[/]")
 
 
+QUIT_WORDS = {"/exit", "/quit", "exit", "quit", "goodbye jarvis", "bye jarvis", "goodbye", "shut down"}
+SLEEP_WORDS = {"go to sleep", "that's all", "thats all", "thank you jarvis", "thanks jarvis", "never mind", "nevermind"}
+
+
+class Session:
+    """One running Jarvis: the brain, the voice parts and the settings you can toggle."""
+
+    def __init__(self, brain: Brain, ears=None, mouth=None, wake=None) -> None:
+        self.brain = brain
+        self.ears = ears
+        self.mouth = mouth
+        self.wake = wake
+        self.muted = False
+
+    def say(self, text: str) -> None:
+        if not self.muted:
+            speak(self.mouth, text)
+
+    def handle(self, text: str) -> str:
+        """Run one thing you said or typed. Returns "quit", "sleep", "wake" or "ok"."""
+        command = text.lower().strip(" .!?,")
+        if command in QUIT_WORDS:
+            console.print("[bold cyan]Jarvis ›[/] Goodbye.")
+            self.say("Goodbye.")
+            return "quit"
+        if command == "/new":
+            self.brain.reset()
+            console.print("[dim]Started a fresh conversation.[/]")
+            return "ok"
+        if command in {"/mute", "/unmute"}:
+            self.muted = command == "/mute"
+            console.print(f"[dim]Voice {'muted' if self.muted else 'on'}.[/]")
+            return "ok"
+        if command == "/wake":
+            return "wake"
+        if command in SLEEP_WORDS:
+            console.print("[bold cyan]Jarvis ›[/] Very well.")
+            self.say("Very well.")
+            return "sleep"
+
+        reply = ask_brain(self.brain, text)
+        if reply is not None:
+            console.print(f"[bold cyan]Jarvis ›[/] {reply}\n")
+            self.say(reply)
+        return "ok"
+
+    def hear(self, wait: float | None = None) -> str:
+        """Record and transcribe one utterance. Returns "" if nothing was said."""
+        with console.status("[green]listening…[/] [dim](speak now)[/]", spinner="point"):
+            audio = self.ears.record(no_speech_timeout=wait)
+        if audio is None:
+            return ""
+        with console.status("[cyan]understanding…[/]", spinner="dots"):
+            text = self.ears.transcribe(audio)
+        if text:
+            console.print(f"[green]You said ›[/] {text}")
+        return text
+
+    def keyboard_loop(self) -> str:
+        """Type, or press Enter to speak. Returns "quit" or "wake"."""
+        prompt = "[bold green]You ›[/] " if self.ears is None else "[bold green]You ›[/] [dim](Enter to speak)[/] "
+        while True:
+            try:
+                text = console.input(prompt).strip()
+            except (EOFError, KeyboardInterrupt):
+                console.print()
+                return "quit"
+            if not text:
+                if self.ears is None:
+                    continue
+                try:
+                    text = self.hear()
+                except KeyboardInterrupt:
+                    console.print("[dim](cancelled)[/]")
+                    continue
+                if not text:
+                    console.print("[dim]I didn't catch that.[/]")
+                    continue
+            result = self.handle(text)
+            if result == "quit":
+                return "quit"
+            if result == "wake":
+                if self.wake is None:
+                    console.print("[yellow]The wake word isn't available.[/] Check the message shown at start.")
+                    continue
+                return "wake"
+
+    def wake_loop(self) -> str:
+        """Hands-free: wait for "Hey Jarvis", listen, answer, allow follow-ups. Returns "quit" or "keyboard"."""
+        from jarvis.voice.wakeword import chime
+
+        console.print('[dim]Hands-free. Say [bold]"Hey Jarvis"[/]. Press Ctrl+C to type instead.[/]')
+        while True:
+            try:
+                with console.status('[cyan]waiting for "Hey Jarvis"…[/]', spinner="dots12"):
+                    self.wake.wait()
+                chime("wake")
+                text = self.hear()
+                # Keep the conversation going without the wake word until you go quiet.
+                while text:
+                    result = self.handle(text)
+                    if result == "quit":
+                        return "quit"
+                    if result == "sleep" or config.FOLLOW_UP_SECONDS <= 0:
+                        break
+                    text = self.hear(wait=config.FOLLOW_UP_SECONDS)
+                chime("sleep")
+            except KeyboardInterrupt:
+                if self.mouth is not None:
+                    self.mouth.stop()
+                console.print("\n[dim]Typing mode. Type /wake to go hands-free again.[/]")
+                return "keyboard"
+
+
+def start_wake_word():
+    try:
+        from jarvis.voice.wakeword import WakeWord
+
+        wake = WakeWord()
+        with console.status("[cyan]loading the wake word…[/]"):
+            wake.load()
+        return wake
+    except Exception as err:
+        console.print(f"[yellow]Wake word is off: {err}[/]\n[dim]Press Enter to speak instead.[/]")
+        return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="jarvis", description="Your personal AI assistant.")
     parser.add_argument("--text", action="store_true", help="type only: no microphone or voice")
+    parser.add_argument("--no-wake", action="store_true", help="start without the wake word (press Enter to speak)")
     args = parser.parse_args()
 
     if sys.platform == "win32":
         # Show emoji and accents correctly in the Windows terminal.
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     banner()
-    brain = Brain()
-    ears = mouth = None
+    session = Session(Brain())
     if config.VOICE_MODE and not args.text:
-        ears, mouth = start_voice()
-    muted = False
-    if mouth is not None:
+        session.ears, session.mouth = start_voice()
+    if session.ears is not None and config.WAKE_WORD:
+        session.wake = start_wake_word()
+
+    if session.mouth is not None:
         greeting = "At your service" + (f", {config.USER_NAME}." if config.USER_NAME else ".")
         console.print(f"[bold cyan]Jarvis ›[/] {greeting}\n")
-        speak(mouth, greeting)
+        session.say(greeting)
 
-    prompt = "[bold green]You ›[/] " if ears is None else "[bold green]You ›[/] [dim](Enter to speak)[/] "
-    while True:
-        try:
-            text = console.input(prompt).strip()
-        except (EOFError, KeyboardInterrupt):
-            console.print("\n[cyan]Jarvis ›[/] Goodbye.")
-            return
-
-        if not text:
-            if ears is None:
-                continue
-            try:
-                with console.status("[green]listening…[/] [dim](speak now)[/]", spinner="point"):
-                    audio = ears.record()
-                if audio is None:
-                    console.print("[dim]I didn't hear anything.[/]")
-                    continue
-                with console.status("[cyan]understanding…[/]", spinner="dots"):
-                    text = ears.transcribe(audio)
-            except KeyboardInterrupt:
-                console.print("[dim](cancelled)[/]")
-                continue
-            if not text:
-                console.print("[dim]I couldn't make that out. Try again?[/]")
-                continue
-            console.print(f"[green]You said ›[/] {text}")
-
-        command = text.lower().strip(" .!")
-        if command in {"/exit", "/quit", "exit", "quit", "goodbye jarvis", "bye jarvis"}:
-            console.print("[cyan]Jarvis ›[/] Goodbye.")
-            if not muted:
-                speak(mouth, "Goodbye.")
-            return
-        if command == "/new":
-            brain.reset()
-            console.print("[dim]Started a fresh conversation.[/]")
-            continue
-        if command in {"/mute", "/unmute"}:
-            muted = command == "/mute"
-            console.print(f"[dim]Voice {'muted' if muted else 'on'}.[/]")
-            continue
-
-        reply = ask_brain(brain, text)
-        if reply is None:
-            continue
-        console.print(f"[bold cyan]Jarvis ›[/] {reply}\n")
-        if not muted:
-            speak(mouth, reply)
+    mode = "wake" if session.wake is not None and not args.no_wake else "keyboard"
+    while mode != "quit":
+        mode = session.wake_loop() if mode == "wake" else session.keyboard_loop()
+    console.print("[dim]Jarvis is off.[/]")
 
 
 if __name__ == "__main__":
