@@ -20,6 +20,12 @@ CHAT_EFFORT = os.getenv("JARVIS_CHAT_EFFORT", "low")
 REPORT_EFFORT = os.getenv("JARVIS_REPORT_EFFORT", "medium")
 USER_NAME = os.getenv("JARVIS_USER_NAME", "").strip()
 HOME_CITY = os.getenv("JARVIS_HOME_CITY", "").strip()
+# Stage 2: voice
+VOICE_MODE = os.getenv("JARVIS_VOICE", "on").lower() not in {"off", "false", "0", "no"}
+VOICE = os.getenv("JARVIS_TTS_VOICE", "en-GB-RyanNeural")  # British male, the classic Jarvis sound
+VOICE_RATE = os.getenv("JARVIS_TTS_RATE", "+5%")
+WHISPER_MODEL = os.getenv("JARVIS_WHISPER_MODEL", "base")  # tiny, base, small, medium
+WHISPER_LANGUAGE = os.getenv("JARVIS_WHISPER_LANGUAGE", "").strip()  # e.g. "en"; empty = detect
 WEB_SEARCH = os.getenv("JARVIS_WEB_SEARCH", "on").lower() not in {"off", "false", "0", "no"}
 
 DATA_DIR.mkdir(exist_ok=True)
