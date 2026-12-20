@@ -5,12 +5,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-import anthropic
 from rich.console import Console
 from rich.panel import Panel
 
 from jarvis import __version__, config
-from jarvis.brain import Brain
+from jarvis.brain import Brain, friendly_error, make_brain
 
 TOOL_LABELS = {
     "get_datetime": "checking the clock",
@@ -49,19 +48,8 @@ def ask_brain(brain: Brain, text: str) -> str | None:
 
         try:
             return brain.ask(text, on_tool=on_tool)
-        except anthropic.AuthenticationError:
-            console.print(
-                "[red]I can't sign in to Claude.[/] Run [bold]ant auth login[/] "
-                "or put your key in the .env file as ANTHROPIC_API_KEY (see README)."
-            )
-        except anthropic.PermissionDeniedError as err:
-            console.print(f"[red]Claude refused access:[/] {err.message}")
-        except anthropic.RateLimitError:
-            console.print("[red]Too many requests right now.[/] Wait a moment and try again.")
-        except anthropic.APIStatusError as err:
-            console.print(f"[red]Claude API error {err.status_code}:[/] {err.message}")
-        except anthropic.APIConnectionError:
-            console.print("[red]I can't reach Claude.[/] Check your internet connection.")
+        except Exception as err:
+            console.print(f"[red]{friendly_error(err)}[/]")
     return None
 
 
@@ -241,7 +229,7 @@ def main() -> None:
         # Show emoji and accents correctly in the Windows terminal.
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     banner()
-    session = Session(Brain())
+    session = Session(make_brain())
     if config.VOICE_MODE and not args.text:
         session.ears, session.mouth = start_voice()
     if session.ears is not None and config.WAKE_WORD:

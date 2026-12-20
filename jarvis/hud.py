@@ -176,7 +176,7 @@ class Hud(ctk.CTk):
             bar.pack(fill="x")
         self.uptime = ctk.CTkLabel(inner, text="", font=(FONT, 12), text_color=DIM, justify="left")
         self.uptime.pack(anchor="w", pady=(4, 0))
-        ctk.CTkLabel(inner, text=f"MODEL\n{config.MODEL}", font=(FONT, 11), text_color=DIM, justify="left").pack(
+        ctk.CTkLabel(inner, text=f"BRAIN\n{config.OLLAMA_MODEL + ' (Ollama)' if config.BRAIN == 'ollama' else config.MODEL}", font=(FONT, 11), text_color=DIM, justify="left").pack(
             anchor="w", side="bottom")
 
         # Centre: reactor.

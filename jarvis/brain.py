@@ -128,8 +128,28 @@ class Brain:
         self.history.clear()
 
 
+def make_brain():
+    """The brain picked in .env with JARVIS_BRAIN: "ollama" (default) or "claude"."""
+    if config.BRAIN == "ollama":
+        from jarvis.brain_ollama import OllamaBrain
+
+        return OllamaBrain()
+    return Brain()
+
+
 def friendly_error(err: Exception) -> str:
     """A short explanation of an API error that the user can act on."""
+    try:
+        import ollama
+    except ImportError:
+        ollama = None
+    if ollama is not None and isinstance(err, ollama.ResponseError):
+        if err.status_code == 404:
+            return (f"The Ollama model {config.OLLAMA_MODEL} isn't downloaded. "
+                    f"Run 'ollama pull {config.OLLAMA_MODEL}' in a terminal.")
+        return f"Ollama error: {err.error}"
+    if config.BRAIN == "ollama" and isinstance(err, ConnectionError):
+        return "I can't reach Ollama. Open the Ollama app (or run 'ollama serve') and try again."
     if isinstance(err, anthropic.AuthenticationError):
         return "I can't sign in to Claude. Run 'ant auth login' or put ANTHROPIC_API_KEY in the .env file."
     if isinstance(err, anthropic.PermissionDeniedError):
