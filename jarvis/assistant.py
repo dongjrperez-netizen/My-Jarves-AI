@@ -11,6 +11,7 @@ from typing import Any
 
 from jarvis import config
 from jarvis.brain import Brain, friendly_error, make_brain
+from jarvis.voice.wakeword import wake_hint
 
 LISTEN = "__listen__"  # put this in the inbox to start listening without the wake word
 
@@ -109,7 +110,7 @@ class Assistant(threading.Thread):
         while self._running.is_set():
             if show_idle:
                 self.emit("state", "idle")
-                self.emit("activity", 'Say "Hey Jarvis"' if self.wake else "Type a message or press the mic")
+                self.emit("activity", wake_hint(self.wake) if self.wake else "Type a message or press the mic")
                 show_idle = False
             item = self._next_item()
             if item is None or not self._running.is_set():

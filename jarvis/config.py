@@ -34,6 +34,9 @@ WHISPER_LANGUAGE = os.getenv("JARVIS_WHISPER_LANGUAGE", "").strip()  # e.g. "en"
 # Stage 3: wake word
 WAKE_WORD = os.getenv("JARVIS_WAKE_WORD", "on").lower() not in {"off", "false", "0", "no"}
 WAKE_THRESHOLD = float(os.getenv("JARVIS_WAKE_THRESHOLD", "0.5"))  # higher = fewer false wakes
+# Clap to wake: "double" (default), "single" or "off". Level: how loud a clap must be (0-1), lower = more sensitive.
+CLAP_MODE = os.getenv("JARVIS_CLAP", "double").strip().lower()
+CLAP_LEVEL = float(os.getenv("JARVIS_CLAP_LEVEL", "0.25"))
 FOLLOW_UP_SECONDS = float(os.getenv("JARVIS_FOLLOW_UP_SECONDS", "6"))  # 0 = always need the wake word
 WEB_SEARCH = os.getenv("JARVIS_WEB_SEARCH", "on").lower() not in {"off", "false", "0", "no"}
 
