@@ -33,10 +33,12 @@ WHISPER_MODEL = os.getenv("JARVIS_WHISPER_MODEL", "base")  # tiny, base, small, 
 WHISPER_LANGUAGE = os.getenv("JARVIS_WHISPER_LANGUAGE", "").strip()  # e.g. "en"; empty = detect
 # Stage 3: wake word
 WAKE_WORD = os.getenv("JARVIS_WAKE_WORD", "on").lower() not in {"off", "false", "0", "no"}
-WAKE_THRESHOLD = float(os.getenv("JARVIS_WAKE_THRESHOLD", "0.5"))  # higher = fewer false wakes
+WAKE_THRESHOLD = float(os.getenv("JARVIS_WAKE_THRESHOLD", "0.4"))  # higher = fewer false wakes
 # Clap to wake: "double" (default), "single" or "off". Level: how loud a clap must be (0-1), lower = more sensitive.
 CLAP_MODE = os.getenv("JARVIS_CLAP", "double").strip().lower()
-CLAP_LEVEL = float(os.getenv("JARVIS_CLAP_LEVEL", "0.25"))
+CLAP_LEVEL = float(os.getenv("JARVIS_CLAP_LEVEL", "0.15"))
+# Boost a quiet microphone before listening for the wake word and claps (1.0 = as is). Set by mic-test.bat.
+MIC_GAIN = float(os.getenv("JARVIS_MIC_GAIN", "1.0"))
 FOLLOW_UP_SECONDS = float(os.getenv("JARVIS_FOLLOW_UP_SECONDS", "6"))  # 0 = always need the wake word
 WEB_SEARCH = os.getenv("JARVIS_WEB_SEARCH", "on").lower() not in {"off", "false", "0", "no"}
 

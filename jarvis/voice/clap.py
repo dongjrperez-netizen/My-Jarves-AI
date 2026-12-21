@@ -14,7 +14,7 @@ SLICE = 160  # 10 ms at 16 kHz
 
 
 class ClapDetector:
-    def __init__(self, sample_rate: int = 16_000, claps: int = 2, min_level: float = 0.25) -> None:
+    def __init__(self, sample_rate: int = 16_000, claps: int = 2, min_level: float = 0.15) -> None:
         self.rate = sample_rate
         self.claps_needed = claps
         self.min_level = min_level  # peak level (0-1) a clap must reach; lower = more sensitive
@@ -24,7 +24,8 @@ class ClapDetector:
         self._t = 0  # samples seen
         self._noise = 0.01
         self._prev_rms = 0.0
-        self._pending: tuple[float, float] | None = None  # (time, rms) of a possible clap
+        self._pending: tuple[float, float, float] | None = None  # (time, rms, peak) of a possible clap
+        self.heard_peaks: list[float] = []  # peak level of every clap heard, for the mic test
         self._pending_sustained = False
         self._refractory_until = 0.0
         self._claps: list[float] = []
@@ -48,20 +49,21 @@ class ClapDetector:
         triggered = False
 
         if self._pending is not None:
-            onset, onset_rms = self._pending
+            onset, onset_rms, onset_peak = self._pending
             age = now - onset
             if 0.12 <= age <= 0.25 and rms > onset_rms * 0.3:
                 self._pending_sustained = True
             if age > 0.25:
                 if not self._pending_sustained:
+                    self.heard_peaks.append(onset_peak)
                     triggered = self._add_clap(onset)
                 self._pending = None
                 self._pending_sustained = False
 
-        loud = peak >= self.min_level and rms > self._noise * 8
-        sharp = rms > self._prev_rms * 4
+        loud = peak >= self.min_level and rms > self._noise * 6
+        sharp = rms > self._prev_rms * 3
         if loud and sharp and self._pending is None and now >= self._refractory_until:
-            self._pending = (now, rms)
+            self._pending = (now, rms, peak)
             self._refractory_until = now + 0.12
         if not loud:
             self._noise = max(0.002, 0.97 * self._noise + 0.03 * rms)

@@ -12,6 +12,13 @@ SAMPLE_RATE = 16_000
 CHUNK = 1280  # 80 ms, the frame size openWakeWord expects
 
 
+def apply_gain(chunk: np.ndarray, gain: float) -> np.ndarray:
+    """Make 16-bit audio louder (or quieter) without wrapping around."""
+    if gain == 1.0:
+        return chunk
+    return np.clip(chunk.astype(np.float32) * gain, -32768, 32767).astype(np.int16)
+
+
 def wake_hint(wake) -> str:
     """What to tell the user to do to wake Jarvis, e.g. 'Say "Hey Jarvis" or clap twice'."""
     clap = {1: "clap once", 2: "clap twice"}.get(wake.clap.claps_needed) if wake.clap else None
@@ -85,7 +92,7 @@ class WakeWord:
                 if should_stop is not None and should_stop():
                     return None
                 chunk, _overflowed = stream.read(CHUNK)
-                score = self.check(chunk[:, 0])
+                score = self.check(apply_gain(chunk[:, 0], config.MIC_GAIN))
                 if score >= threshold:
                     self._reset()
                     return score
