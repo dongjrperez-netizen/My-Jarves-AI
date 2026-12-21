@@ -33,7 +33,7 @@ def banner() -> None:
     console.print(
         Panel.fit(
             "[bold cyan]J.A.R.V.I.S.[/]  [dim]v" + __version__ + "[/]\n"
-            "[dim]Say \"Hey Jarvis\", press Enter and speak, or type a message.\n"
+            "[dim]Say \"Hey Jarvis\" or clap twice, press Enter and speak, or type a message.\n"
             "Commands: /wake (hands-free), /new (fresh chat), /mute, /unmute, /exit[/]",
             border_style="cyan",
         )
@@ -176,10 +176,13 @@ class Session:
         """Hands-free: wait for "Hey Jarvis", listen, answer, allow follow-ups. Returns "quit" or "keyboard"."""
         from jarvis.voice.wakeword import chime
 
-        console.print('[dim]Hands-free. Say [bold]"Hey Jarvis"[/]. Press Ctrl+C to type instead.[/]')
+        from jarvis.voice.wakeword import wake_hint
+
+        hint = wake_hint(self.wake) if hasattr(self.wake, "clap") else 'Say "Hey Jarvis"'
+        console.print(f"[dim]Hands-free. {hint}. Press Ctrl+C to type instead.[/]")
         while True:
             try:
-                with console.status('[cyan]waiting for "Hey Jarvis"…[/]', spinner="dots12"):
+                with console.status(f"[cyan]{hint.lower()}…[/]", spinner="dots12"):
                     self.wake.wait()
                 chime("wake")
                 text = self.hear()

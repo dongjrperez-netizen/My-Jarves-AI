@@ -210,7 +210,7 @@ class Hud(ctk.CTk):
                                  fg_color=LINE, hover_color="#1b4a6b", command=self.assistant.listen_now)
         self.mic.grid(row=0, column=0, padx=(0, 10))
         self.entry = ctk.CTkEntry(bottom, height=40, font=(FONT, 14), fg_color=PANEL, border_color=LINE,
-                                  text_color=TEXT, placeholder_text='Type to Jarvis, or say "Hey Jarvis"…')
+                                  text_color=TEXT, placeholder_text='Type to Jarvis, say "Hey Jarvis", or clap twice…')
         self.entry.grid(row=0, column=1, sticky="ew")
         self.entry.bind("<Return>", lambda _e: self.send())
         ctk.CTkButton(bottom, text="SEND", width=90, height=40, font=(FONT, 13, "bold"), fg_color="#0e7490",

@@ -60,7 +60,7 @@ Prefer the terminal? `run-terminal.bat` starts the text-and-voice terminal versi
 
 ### Talking to Jarvis
 
-**Hands-free (default):** say **"Hey Jarvis"**. You hear a rising chime, then ask your question. Jarvis answers, then keeps listening for about 6 seconds so you can ask a follow-up without saying "Hey Jarvis" again. A falling chime means it went back to waiting. Say "thank you Jarvis" or "go to sleep" to end a conversation early.
+**Hands-free (default):** say **"Hey Jarvis"** or **clap twice**. You hear a rising chime, then ask your question. Jarvis answers, then keeps listening for about 6 seconds so you can ask a follow-up without saying "Hey Jarvis" again. A falling chime means it went back to waiting. Say "thank you Jarvis" or "go to sleep" to end a conversation early.
 
 **Typing mode (terminal version):** press **Ctrl+C** while Jarvis is waiting. Then press **Enter** and speak, or type a message. Type `/wake` to go back to hands-free.
 
@@ -82,7 +82,11 @@ Change the voice or the recognition settings in `.env`:
 | `JARVIS_VOICE` | `off` to always start in type-only mode |
 | `JARVIS_WAKE_WORD` | `off` to start in typing mode (press Enter to speak) |
 | `JARVIS_WAKE_THRESHOLD` | How sure Jarvis must be it heard its name: `0.3` wakes more easily, `0.7` gives fewer false wakes |
+| `JARVIS_CLAP` | `double` (default) wakes Jarvis on two quick claps, `single` on one clap, `off` turns clapping off |
+| `JARVIS_CLAP_LEVEL` | How loud a clap must be: `0.15` is more sensitive, `0.4` only reacts to loud claps |
 | `JARVIS_FOLLOW_UP_SECONDS` | How long Jarvis waits for a follow-up without the wake word (`0` = always say "Hey Jarvis") |
+
+Clap twice, about a third of a second apart, like a quick "clap-clap". Talking, music and long noises are ignored; a door slam or a knock can occasionally count as a clap. If claps wake Jarvis by accident, raise `JARVIS_CLAP_LEVEL` or use `JARVIS_CLAP=off`. If it misses your claps, lower `JARVIS_CLAP_LEVEL`.
 
 If Jarvis wakes up by itself, raise `JARVIS_WAKE_THRESHOLD`. If it doesn't hear you, lower it a little and speak a bit closer to the mic.
 
@@ -104,7 +108,7 @@ You › /exit
 ## How it works
 
 ```
-"Hey Jarvis" → openWakeWord (on your PC) wakes it up
+"Hey Jarvis" or a double clap (on your PC) wakes it up
 You speak → faster-whisper (on your PC) → text
 You type ─────────────────────────────────┐
                                           ↓
@@ -120,6 +124,7 @@ You type ───────────────────────�
 - `jarvis/tools/` — the "hands": one file per skill. Add an app to `WINDOWS_APPS` in `apps.py` to teach Jarvis to open it.
 - `jarvis/voice/ears.py` — records from the mic until you stop talking, then turns it into text.
 - `jarvis/voice/wakeword.py` — listens for "Hey Jarvis" with openWakeWord and plays the chimes.
+- `jarvis/voice/clap.py` — spots claps: short, sudden, loud sounds that die away fast.
 - `jarvis/voice/mouth.py` — cleans the reply for speech and says it out loud.
 - `jarvis/hud.py` — the desktop HUD window (customtkinter).
 - `jarvis/assistant.py` — the HUD's background worker: wake word, listening, thinking and speaking, off the window's thread.
