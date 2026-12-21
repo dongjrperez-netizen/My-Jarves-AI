@@ -81,14 +81,25 @@ Change the voice or the recognition settings in `.env`:
 | `JARVIS_WHISPER_LANGUAGE` | `en` if you only speak English; empty to detect the language |
 | `JARVIS_VOICE` | `off` to always start in type-only mode |
 | `JARVIS_WAKE_WORD` | `off` to start in typing mode (press Enter to speak) |
-| `JARVIS_WAKE_THRESHOLD` | How sure Jarvis must be it heard its name: `0.3` wakes more easily, `0.7` gives fewer false wakes |
+| `JARVIS_WAKE_THRESHOLD` | How sure Jarvis must be it heard its name: `0.3` wakes more easily, `0.6` gives fewer false wakes (default `0.4`) |
 | `JARVIS_CLAP` | `double` (default) wakes Jarvis on two quick claps, `single` on one clap, `off` turns clapping off |
-| `JARVIS_CLAP_LEVEL` | How loud a clap must be: `0.15` is more sensitive, `0.4` only reacts to loud claps |
+| `JARVIS_CLAP_LEVEL` | How loud a clap must be: lower is more sensitive, `0.4` only reacts to loud claps (default `0.15`) |
+| `JARVIS_MIC_GAIN` | Boosts a quiet mic for the wake word and claps (`1.0` = as is; `mic-test.bat` sets it) |
 | `JARVIS_FOLLOW_UP_SECONDS` | How long Jarvis waits for a follow-up without the wake word (`0` = always say "Hey Jarvis") |
 
-Clap twice, about a third of a second apart, like a quick "clap-clap". Talking, music and long noises are ignored; a door slam or a knock can occasionally count as a clap. If claps wake Jarvis by accident, raise `JARVIS_CLAP_LEVEL` or use `JARVIS_CLAP=off`. If it misses your claps, lower `JARVIS_CLAP_LEVEL`.
+Clap twice, about a third of a second apart, like a quick "clap-clap". Talking, music and long noises are ignored; a door slam or a knock can occasionally count as a clap.
 
-If Jarvis wakes up by itself, raise `JARVIS_WAKE_THRESHOLD`. If it doesn't hear you, lower it a little and speak a bit closer to the mic.
+### If "Hey Jarvis" or clapping is hard to trigger
+
+Run **`mic-test.bat`** (close Jarvis first). It asks you to stay quiet, say "Hey Jarvis" three times and clap three times, then measures your mic and offers to save the best `JARVIS_MIC_GAIN`, `JARVIS_WAKE_THRESHOLD` and `JARVIS_CLAP_LEVEL` to `.env`. Reopen Jarvis afterwards.
+
+It isn't about how fast your PC is: the wake word and clap detector are tiny. It is almost always the microphone:
+
+- **Quiet laptop mic:** built-in mic arrays are often quiet. `JARVIS_MIC_GAIN` boosts them (the mic test picks the value). You can also raise the level in Windows Settings → System → Sound → your microphone → Input volume.
+- **Windows voice processing:** "Voice Clarity", "Voice Focus" or noise suppression (Windows Settings → System → Sound → your microphone, or the Synaptics/Realtek audio app) can remove claps and soften speech. Try turning it off.
+- **How you say it:** say "Hey Jarvis" clearly as one phrase, "hey JAR-vis", facing the laptop. The model learned from computer-generated English voices, so a clear, slightly slower "Jarvis" works best.
+
+Manual tuning: lower `JARVIS_WAKE_THRESHOLD` (for example 0.3) or `JARVIS_CLAP_LEVEL` (for example 0.08) to trigger more easily. If Jarvis then wakes up by itself, raise them a little.
 
 If Jarvis says "Voice is off" at start, check that a microphone is plugged in and allowed in Windows Settings → Privacy & security → Microphone ("Let desktop apps access your microphone").
 
@@ -128,7 +139,8 @@ You type ───────────────────────�
 - `jarvis/voice/mouth.py` — cleans the reply for speech and says it out loud.
 - `jarvis/hud.py` — the desktop HUD window (customtkinter).
 - `jarvis/assistant.py` — the HUD's background worker: wake word, listening, thinking and speaking, off the window's thread.
-- `jarvis/main.py` — the terminal version, and the `--hud` switch.
+- `jarvis/miccheck.py` — the mic test behind `mic-test.bat`.
+- `jarvis/main.py` — the terminal version, and the `--hud` and `--mic-test` switches.
 
 ## Cost
 
